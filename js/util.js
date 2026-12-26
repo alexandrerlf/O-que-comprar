@@ -64,3 +64,12 @@ export function toPlaces(geo) {
     return { name: name?.slice(0, 120), address: address.slice(0, 240), lng: geometry.coordinates[0], lat: geometry.coordinates[1] };
   }).filter((x) => x.name);
 }
+
+/** Resposta do Nominatim (GeoJSON com endereço) no mesmo formato do Photon. */
+export function fromNominatim(geo) {
+  return toPlaces({ features: (geo.features || []).map(({ properties: p, geometry }) => {
+    const a = p.address || {};
+    return { geometry, properties: { name: p.name, street: a.road, housenumber: a.house_number, district: a.suburb || a.neighbourhood,
+      city: a.city || a.town || a.village || a.municipality, state: a.state } };
+  }) });
+}

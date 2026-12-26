@@ -10,7 +10,7 @@ App instalável (PWA) para um grupo combinar compras: o que comprar, quando, ond
 
 ## Como funciona
 - Site estático, sem etapa de build. Dados, login e tempo real no Supabase; regras de acesso em `supabase/migrations/`.
-- Mapa do OpenStreetMap; busca de lugares pelo Photon.
+- Mapa do OpenStreetMap; busca de lugares pelo Photon, com o Nominatim como reserva (só por toque, pela regra de uso dele).
 - `js/store.js` cuida dos dados, `js/app.js` das telas, `js/util.js` das funções puras.
 - Ao incluir um arquivo novo no app, adicione-o à lista em `sw.js`.
 

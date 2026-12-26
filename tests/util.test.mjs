@@ -35,3 +35,12 @@ test('locais', () => {
   assert.deepEqual(p, { name: 'Feira', address: 'Rua A, 10, Recife, Pernambuco', lat: -8.05, lng: -34.9 });
   assert.equal(u.directionsUrl({ place_name: 'Feira & cia' }), 'https://www.google.com/maps/dir/?api=1&destination=Feira%20%26%20cia');
 });
+test('locais do Nominatim', () => {
+  const [p, q] = u.fromNominatim({ features: [
+    { properties: { name: 'Manauara Shopping', address: { road: 'Avenida Mário Ypiranga', house_number: '1300', suburb: 'Adrianópolis', city: 'Manaus', state: 'Amazonas' } }, geometry: { coordinates: [-60.0115, -3.1047] } },
+    { properties: { name: '', address: { road: 'Rua B', town: 'Iranduba', state: 'Amazonas' } }, geometry: { coordinates: [-60.18, -3.28] } },
+  ] });
+  assert.deepEqual(p, { name: 'Manauara Shopping', address: 'Avenida Mário Ypiranga, 1300, Adrianópolis, Manaus, Amazonas', lat: -3.1047, lng: -60.0115 });
+  assert.deepEqual(q, { name: 'Rua B', address: 'Iranduba, Amazonas', lat: -3.28, lng: -60.18 });
+  assert.deepEqual(u.fromNominatim({}), []);
+});

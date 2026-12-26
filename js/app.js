@@ -1,5 +1,5 @@
 import * as store from './store.js';
-import { searchPlaces, showMap } from './places.js';
+import { searchPlaces, searchPlacesBackup, showMap } from './places.js';
 import { html, isoDay, dateParts, upcoming, finished, parseItem, parseCode, initials, directionsUrl } from './util.js';
 
 const { state } = store;
@@ -297,10 +297,30 @@ function purchaseSheet(p) {
         if (e.name === 'AbortError' || !form.isConnected) return;
         list([]);
         note('A busca no mapa falhou. Será salvo só com o nome.');
+        $('#places').innerHTML = String(html`<li><button type="button" data-backup><strong>Tentar em outro serviço de mapa</strong><span>Busca no Nominatim, do OpenStreetMap</span></button></li>`);
       }
     }, 400);
   };
+  let busy = false;
+  const backup = async () => {
+    const q = form.place.value.trim();
+    if (busy || q.length < 3) return;
+    busy = true;
+    list([]);
+    note('Buscando no outro serviço…');
+    try {
+      const found = await searchPlacesBackup(q, near());
+      if (form.place.value.trim() !== q || !form.isConnected) return;
+      list(found);
+      note(found.length ? 'Escolha um lugar ou deixe só o nome.' : 'Nada encontrado. Será salvo só com o nome, sem mapa.');
+    } catch {
+      if (form.isConnected) note('A busca no mapa falhou de novo. Será salvo só com o nome.');
+    } finally {
+      busy = false;
+    }
+  };
   $('#places').onclick = (e) => {
+    if (e.target.closest('[data-backup]')) return backup();
     const b = e.target.closest('[data-place]');
     if (!b) return;
     clearTimeout(timer);
