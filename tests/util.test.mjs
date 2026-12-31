@@ -44,3 +44,11 @@ test('locais do Nominatim', () => {
   assert.deepEqual(q, { name: 'Rua B', address: 'Iranduba, Amazonas', lat: -3.28, lng: -60.18 });
   assert.deepEqual(u.fromNominatim({}), []);
 });
+test('locais do Geoapify', () => {
+  const geo = { features: [{ properties: { name: 'Manauara Shopping', street: 'Avenida Mário Ypiranga', housenumber: '1300', suburb: 'Adrianópolis', city: 'Manaus', state: 'Amazonas' }, geometry: { coordinates: [-60.0115, -3.1047] } },
+    { properties: { street: 'Rua Ramos Ferreira', city: 'Manaus', state: 'Amazonas' }, geometry: { coordinates: [-60.02, -3.13] } }] };
+  assert.deepEqual(u.fromGeoapify(geo), [
+    { name: 'Manauara Shopping', address: 'Avenida Mário Ypiranga, 1300, Adrianópolis, Manaus, Amazonas', lng: -60.0115, lat: -3.1047 },
+    { name: 'Rua Ramos Ferreira', address: 'Manaus, Amazonas', lng: -60.02, lat: -3.13 }]);
+  assert.deepEqual(u.fromGeoapify({}), []);
+});

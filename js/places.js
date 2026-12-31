@@ -1,27 +1,59 @@
-import { toPlaces, fromNominatim } from './util.js';
+import { toPlaces, fromNominatim, fromGeoapify } from './util.js';
+import { SUPABASE_URL } from './config.js';
 
 // Sem lugar salvo ainda, a busca prioriza Manaus.
 const START = { lat: -3.119, lng: -60.0217 };
 const TIMEOUT = 6000;
 
 let ctrl;
-/** Busca no OpenStreetMap via Photon; `near` prioriza resultados próximos. */
+/** Busca enquanto a pessoa digita: primeiro pelo servidor do app (Geoapify), que não
+ *  depende da rede do celular alcançar os serviços de mapa; se falhar, direto no Photon.
+ *  `near` prioriza resultados próximos. */
 export async function searchPlaces(q, near) {
   ctrl?.abort();
   const mine = ctrl = new AbortController();
   const at = near ?? START;
-  const params = new URLSearchParams({ q, limit: 5, lat: at.lat, lon: at.lng, zoom: near ? 12 : 10 });
-  let late = false;
-  const t = setTimeout(() => { late = true; mine.abort(); }, TIMEOUT);
   try {
-    const res = await fetch(`https://photon.komoot.io/api/?${params}`, { signal: mine.signal });
+    return await viaServer(q, at, near, mine.signal);
+  } catch (e) {
+    if (mine.signal.aborted) throw e;
+    return viaPhoton(q, at, near, mine);
+  }
+}
+
+async function withTimeout(mine, run, label) {
+  const t = new AbortController();
+  const stop = () => t.abort();
+  mine.signal.addEventListener('abort', stop);
+  let late = false;
+  const timer = setTimeout(() => { late = true; t.abort(); }, TIMEOUT);
+  try {
+    return await run(t.signal);
+  } catch (e) {
+    if (mine.signal.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' });
+    throw late ? new Error(`${label} demorou`) : e;
+  } finally {
+    clearTimeout(timer);
+    mine.signal.removeEventListener('abort', stop);
+  }
+}
+
+function viaServer(q, at, near, signal) {
+  const params = new URLSearchParams({ q, lat: at.lat, lon: at.lng, perto: near ? 1 : 0 });
+  return withTimeout({ signal }, async (s) => {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/buscar-lugar?${params}`, { signal: s });
+    if (!res.ok) throw new Error(`Servidor ${res.status}`);
+    return Object.assign(fromGeoapify(await res.json()), { fonte: 'geoapify' });
+  }, 'Servidor');
+}
+
+function viaPhoton(q, at, near, mine) {
+  const params = new URLSearchParams({ q, limit: 5, lat: at.lat, lon: at.lng, zoom: near ? 12 : 10 });
+  return withTimeout(mine, async (s) => {
+    const res = await fetch(`https://photon.komoot.io/api/?${params}`, { signal: s });
     if (!res.ok) throw new Error(`Photon ${res.status}`);
     return toPlaces(await res.json());
-  } catch (e) {
-    throw late ? new Error('Photon demorou') : e;
-  } finally {
-    clearTimeout(t);
-  }
+  }, 'Photon');
 }
 
 let last = 0;

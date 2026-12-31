@@ -73,3 +73,9 @@ export function fromNominatim(geo) {
       city: a.city || a.town || a.village || a.municipality, state: a.state } };
   }) });
 }
+
+/** Resposta do Geoapify (GeoJSON) no mesmo formato do Photon. */
+export function fromGeoapify(geo) {
+  return toPlaces({ features: (geo.features || []).map(({ properties: p, geometry }) => ({ geometry, properties: {
+    name: p.name, street: p.street, housenumber: p.housenumber, district: p.suburb || p.district, city: p.city, state: p.state } })) });
+}

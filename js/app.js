@@ -274,7 +274,8 @@ function purchaseSheet(p) {
   const note = (t) => { $('#place-note').textContent = t; };
   const list = (opts) => {
     options = opts;
-    $('#places').innerHTML = String(html`${opts.map((o, i) => html`<li><button type="button" data-place="${i}"><strong>${o.name}</strong>${o.address && html`<span>${o.address}</span>`}</button></li>`)}`);
+    $('#places').innerHTML = String(html`${opts.map((o, i) => html`<li><button type="button" data-place="${i}"><strong>${o.name}</strong>${o.address && html`<span>${o.address}</span>`}</button></li>`)}${
+      opts.fonte === 'geoapify' && opts.length > 0 && html`<li class="credit">Busca por <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a></li>`}`);
   };
   const describe = () => note(!place ? '' : place.lat != null ? (place.address || 'Marcado no mapa') : 'Será salvo só com o nome, sem mapa.');
   const near = () => recent.find((r) => r.lat != null);
